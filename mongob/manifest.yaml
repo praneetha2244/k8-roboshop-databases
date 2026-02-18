@@ -1,0 +1,68 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb
+  namespace: roboshop
+spec:
+  selector:
+    project: roboshop
+    component: catalogue
+    tier: backend
+  ports:
+    - protocol: TCP
+      port: 27017   # service port
+      targetPort: 27017   # co
+---
+  apiVersion: v1
+kind: Service
+metadata:
+  name: mongodb-headless
+  namespace: roboshop
+spec:
+  clusterIP: None
+  selector:
+    project: roboshop
+    component: catalogue
+    tier: backend
+  ports:
+    - protocol: TCP
+      port: 27017   # service port
+      targetPort: 27017   # co   
+
+
+--
+apiVersion: apps/v1
+kind: StatefulSet
+metadata:
+  name: mongodb
+  namespace: roboshop
+spec:
+  serviceName: "mongodb-headless"
+  replicas: 2
+  selector:
+    matchLabels:
+      Project: roboshop
+      Component: mongodb
+      tier: db
+  template:
+    metadata:
+      labels:
+        Project: roboshop
+        Component: mongodb
+        tier: db
+    spec:
+      containers:
+      - name: mongodb
+        image: ramapandu123/mongodb:v1 # Updated to use a mongo image
+        volumeMounts:
+        - name: mongodb
+          mountPath: /data/db
+  volumeClaimTemplates:
+  - metadata:
+      name: mongodb
+    spec:
+      accessModes: [ "ReadWriteOnce" ]
+      storageClassName: "roboshop-ebs"
+      resources:
+        requests:
+          storage: 1Gi
